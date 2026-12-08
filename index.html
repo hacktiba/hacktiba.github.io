@@ -30,7 +30,7 @@
       <label class="mode"><input type="radio" name="mode" value="context"><span><b>Contexto</b></span></label>
       <label class="mode"><input type="radio" name="mode" value="cve"><span><b>Vulnerabilidades</b></span></label>
       <label class="mode"><input type="radio" name="mode" value="malware"><span><b>Malware</b></span></label>
-      <label class="mode"><input type="radio" name="mode" value="ioc"><span><b>IOC</b></span></label>
+      <label class="mode"><input type="radio" name="mode" value="ioc"><span><b>IOC WordPress</b></span></label>
     </div>
     <section id="globalFeed" class="global-feed" aria-label="Atualizações recentes de plugins">
       <div class="global-feed-head"><strong>Atualizações de segurança de plugins</strong>
@@ -62,9 +62,7 @@
       <input id="malVersion" type="text" autocomplete="off" spellcheck="false" maxlength="35" placeholder="Versão conhecida do pacote">
     </div>
     <div id="iocExtra" hidden>
-      <label class="label" for="iocKind">Tipo de indicador</label>
-      <select id="iocKind"><option value="auto">Detectar automaticamente</option><option value="hash">Resumo criptográfico (MD5 / SHA-256)</option><option value="ip">IP</option><option value="domain">Domínio</option><option value="url">URL</option><option value="artifact">Artefato WordPress</option></select>
-      <p class="help">Artefatos: referências históricas da Sucuri. Hash, IP público, domínio e URL: consultas externas à ThreatFox e URLhaus, quando aplicável. Indicadores são enviados por POST ao Gateway e podem ser encaminhados às fontes externas. Não envie segredos ou dados pessoais.</p>
+      <p class="help">Pesquisa documental por nome de artefato associado a incidentes no ecossistema WordPress, com referências históricas da Sucuri. O nome é enviado ao Gateway para consulta. Não envie segredos ou dados pessoais. A ausência de registros não comprova que um artefato seja seguro.</p>
     </div>
     <div class="actions search-actions"><button type="button" id="analyze" class="primary" disabled>Pesquisar segurança</button><button type="button" id="reset" class="secondary">Limpar campos</button></div>
   </section>
@@ -73,7 +71,7 @@
   <footer class="app-credit">Desenvolvido por <strong>Hacktiba Labs</strong> · Ferramenta independente, sem afiliação oficial com WordPress · Pesquisas documentais, não varredura do seu site · <a href="privacidade.html">Privacidade</a></footer>
 </main>
 <script src="config.js?v=20261122-3"></script>
-<script src="app.js?v=20261208-secure2"></script>
+<script src="app.js?v=20261208-ioc-wordpress1"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=hacktibaTurnstileReady" referrerpolicy="no-referrer" async defer></script>
 </body>
 </html>
