@@ -5,25 +5,75 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self'; connect-src 'self' https://hacktiba-gateway-private.hacktiba.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests">
-  <meta name="description" content="WordPress Plugin Security Context by Hacktiba Labs: contexto de plugins, vulnerabilidades, malware e indicadores de segurança.">
+  <meta name="description" content="Contexto de plugins WordPress, vulnerabilidades, malware e indicadores de segurança. Hacktiba Labs.">
   <title>WordPress Plugin Security Context | Hacktiba Labs</title>
-  <link rel="stylesheet" href="style.css?v=20261122-3"></head>
+  <link rel="stylesheet" href="style.css?v=20261122-3">
+</head>
 <body>
 <main>
-  <div class="app-top"><h1>WordPress Plugin <span class="accent">Security Context</span><span class="brand-by">by Hacktiba Labs</span></h1><button type="button" id="newSearch" class="secondary">↶ Nova consulta</button></div>
-  <section class="panel access-panel" id="accessPanel"><h2>Verificação de acesso</h2><p>Validação antiabuso para proteger as pesquisas. Sem cadastro e sem armazenamento de identidade pela aplicação.</p><div id="turnstileWidget"></div><p id="accessStatus" class="help" role="status" aria-live="polite">Carregando proteção de acesso...</p><button class="secondary" type="button" id="retryAccess" hidden>Tentar novamente</button></section>
-  <section class="panel search-panel"><h2 class="visually-hidden">Tipo de pesquisa</h2><div class="modes"><label class="mode"><input type="radio" name="mode" value="feed" checked><span><b>Feed</b></span></label><label class="mode"><input type="radio" name="mode" value="context"><span><b>Contexto</b></span></label><label class="mode"><input type="radio" name="mode" value="cve"><span><b>Vulnerabilidades</b></span></label><label class="mode"><input type="radio" name="mode" value="malware"><span><b>Malware</b></span></label><label class="mode"><input type="radio" name="mode" value="ioc"><span><b>IOC</b></span></label></div>
-<section id="globalFeed" class="global-feed" aria-label="Atualizações recentes de plugins"><div class="global-feed-head"><strong>Atualizações de segurança de plugins</strong><button id="refreshFeed" class="secondary feed-refresh-icon" type="button" aria-label="Recarregar feed de segurança" title="Recarregar feed de segurança"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4v7h-7"/></svg></button></div><div id="globalFeedItems" class="global-feed-items"></div><p id="globalFeedStatus" class="global-feed-status" role="status">Carregando atualizações...</p></section>
-<h2 id="stepTitle">Conhecer um plugin</h2><label class="label" id="pluginLabel" for="plugin">Buscar plugin no catálogo</label><div class="search-input"><input id="plugin" maxlength="250" autocomplete="off" placeholder="Comece a digitar: file manager, elementor..." spellcheck="false" autocapitalize="off" aria-autocomplete="list" aria-controls="suggestions"><button type="button" id="clearQuery" class="clear-query" aria-label="Apagar pesquisa" title="Apagar pesquisa">×</button></div><div id="suggestions" class="suggestions" role="listbox" hidden></div><div id="lookupStatus" class="help" aria-live="polite">Digite pelo menos 2 caracteres para pesquisar.</div><div id="selection" hidden></div><section id="pluginOverview" class="plugin-overview" hidden><div id="contextDescription"></div></section>
-
-<div id="versionWrap" hidden><label class="label" for="version">Versão do plugin</label><select id="version"><option value="">Carregando versões...</option></select><p class="help" id="versionHelp">Histórico de versões disponível; pode ser incompleto.</p></div>
-<div id="contextSamples" class="sample-box"><button type="button" class="secondary" id="runContextSample">▶ Testar exemplo: Elementor</button></div><div id="cveSamples" class="sample-box"><button type="button" class="secondary" id="runCveSample">▶ Testar exemplo: WP File Manager 6.8</button></div><div id="malwareExtra" hidden><label class="label" for="ecosystem">Ecossistema de pacote</label><select id="ecosystem"><option value="">Selecione o ecossistema</option><option value="npm">npm</option><option value="PyPI">PyPI</option><option value="Packagist">Packagist</option></select><p class="help">Para identificadores MAL-, não é necessário selecionar ecossistema. Pacotes de outros ecossistemas não são necessariamente plugins WordPress.</p><div class="help" id="examples"> <button type="button" class="secondary example" data-name="MAL-2025-1120" data-eco="">▶ Testar exemplo: Facebook Pixel</button> <button type="button" class="secondary example" data-name="MAL-2026-2151" data-eco="">▶ Testar exemplo: Tap WordPress</button> <button type="button" class="secondary example" data-name="MAL-2025-48477" data-eco="">▶ Testar exemplo: AB Test</button></div><label class="label" for="malVersion">Versão (opcional)</label><input id="malVersion" maxlength="35" placeholder="Se conhecida, ex.: 1.2.0"></div>
-<div id="iocExtra" hidden><div class="sample-box"><button type="button" class="secondary" id="runIocSample">▶ Sucuri: wp-compat</button><button type="button" class="secondary" id="runIocSample2">▶ Sucuri: DebugMaster</button></div><label class="label" for="iocKind">Tipo de indicador</label><select id="iocKind"><option value="auto">Detectar automaticamente</option><option value="hash">Resumo criptográfico (MD5 / SHA-256)</option><option value="ip">IP</option><option value="domain">Domínio</option><option value="url">URL</option><option value="artifact">Artefato WordPress</option></select><p class="help">Artefatos: referências históricas da Sucuri. Hash, IP público, domínio e URL: consultas externas à ThreatFox e URLhaus. Indicadores são enviados ao Gateway por POST e, quando aplicável, às fontes externas; não envie segredos ou dados pessoais.</p></div><div class="actions search-actions"><button id="analyze" class="primary" disabled>Pesquisar segurança</button><button id="reset" class="secondary">Limpar campos</button></div></section>
+  <div class="app-top">
+    <h1>WordPress Plugin <span class="accent">Security Context</span><span class="brand-by">by Hacktiba Labs</span></h1>
+    <button type="button" id="newSearch" class="secondary">↶ Nova consulta</button>
+  </div>
+  <noscript><p class="status warn">Ative o JavaScript para utilizar a pesquisa e a verificação de acesso.</p></noscript>
+  <section class="panel access-panel" id="accessPanel">
+    <h2>Verificação de acesso</h2>
+    <p>Validação antiabuso para proteger as pesquisas. Sem cadastro. A autorização das consultas é realizada pelo Gateway.</p>
+    <div id="turnstileWidget"></div>
+    <p id="accessStatus" class="help" role="status" aria-live="polite">Carregando proteção de acesso...</p>
+    <button class="secondary" type="button" id="retryAccess" hidden>Tentar novamente</button>
+  </section>
+  <section class="panel search-panel">
+    <h2 class="visually-hidden">Tipo de pesquisa</h2>
+    <div class="modes">
+      <label class="mode"><input type="radio" name="mode" value="feed" checked><span><b>Feed</b></span></label>
+      <label class="mode"><input type="radio" name="mode" value="context"><span><b>Contexto</b></span></label>
+      <label class="mode"><input type="radio" name="mode" value="cve"><span><b>Vulnerabilidades</b></span></label>
+      <label class="mode"><input type="radio" name="mode" value="malware"><span><b>Malware</b></span></label>
+      <label class="mode"><input type="radio" name="mode" value="ioc"><span><b>IOC</b></span></label>
+    </div>
+    <section id="globalFeed" class="global-feed" aria-label="Atualizações recentes de plugins">
+      <div class="global-feed-head"><strong>Atualizações de segurança de plugins</strong>
+        <button id="refreshFeed" class="secondary feed-refresh-icon" type="button" aria-label="Recarregar feed" title="Recarregar feed" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4v7h-7"/></svg></button>
+      </div>
+      <div id="globalFeedItems" class="global-feed-items"></div>
+      <p id="globalFeedStatus" class="global-feed-status" role="status">Aguardando verificação de acesso.</p>
+    </section>
+    <h2 id="stepTitle">Conhecer um plugin</h2>
+    <label class="label" id="pluginLabel" for="plugin">Buscar plugin no catálogo</label>
+    <div class="search-input">
+      <input id="plugin" type="text" autocomplete="off" placeholder="Nome ou slug do plugin" spellcheck="false" autocapitalize="off" aria-controls="suggestions" aria-describedby="lookupStatus" disabled>
+      <button type="button" id="clearQuery" class="clear-query" aria-label="Apagar pesquisa" title="Apagar pesquisa" hidden>×</button>
+    </div>
+    <div id="suggestions" class="suggestions" role="group" aria-label="Sugestões de plugins" hidden></div>
+    <div id="lookupStatus" class="help" role="status" aria-live="polite"></div>
+    <div id="selection" hidden></div>
+    <section id="pluginOverview" class="plugin-overview" hidden><div id="contextDescription"></div></section>
+    <div id="versionWrap" hidden>
+      <label class="label" for="version">Versão do plugin</label>
+      <select id="version" disabled><option value="">Selecione um plugin</option></select>
+      <p class="help" id="versionHelp">O histórico de versões pode ser incompleto.</p>
+    </div>
+    <div id="malwareExtra" hidden>
+      <label class="label" for="ecosystem">Ecossistema de pacote</label>
+      <select id="ecosystem"><option value="">Selecione o ecossistema</option><option value="npm">npm</option><option value="PyPI">PyPI</option><option value="Packagist">Packagist</option></select>
+      <p class="help">Para identificadores MAL-, não é necessário selecionar ecossistema. A busca por nome de pacote é limitada aos ecossistemas disponíveis no Gateway; isso não equivale a uma pesquisa geral de malware WordPress.</p>
+      <label class="label" for="malVersion">Versão (opcional)</label>
+      <input id="malVersion" type="text" autocomplete="off" spellcheck="false" maxlength="35" placeholder="Versão conhecida do pacote">
+    </div>
+    <div id="iocExtra" hidden>
+      <label class="label" for="iocKind">Tipo de indicador</label>
+      <select id="iocKind"><option value="auto">Detectar automaticamente</option><option value="hash">Resumo criptográfico (MD5 / SHA-256)</option><option value="ip">IP</option><option value="domain">Domínio</option><option value="url">URL</option><option value="artifact">Artefato WordPress</option></select>
+      <p class="help">Artefatos: referências históricas da Sucuri. Hash, IP público, domínio e URL: consultas externas à ThreatFox e URLhaus, quando aplicável. Indicadores são enviados por POST ao Gateway e podem ser encaminhados às fontes externas. Não envie segredos ou dados pessoais.</p>
+    </div>
+    <div class="actions search-actions"><button type="button" id="analyze" class="primary" disabled>Pesquisar segurança</button><button type="button" id="reset" class="secondary">Limpar campos</button></div>
+  </section>
   <div id="message" class="status" role="status" aria-live="polite" hidden></div>
   <section id="results" class="panel" hidden><h2 id="resultTitle">Resultado</h2><div id="summary" class="grid" hidden></div><div id="findings"></div></section>
-  <footer class="app-credit">Desenvolvido por <strong>Hacktiba Labs</strong> · Ferramenta independente, sem afiliação oficial com WordPress · Pesquisas documentais, não varredura do seu site · <a href="privacidade.html">Privacidade</a></footer></main>
+  <footer class="app-credit">Desenvolvido por <strong>Hacktiba Labs</strong> · Ferramenta independente, sem afiliação oficial com WordPress · Pesquisas documentais, não varredura do seu site · <a href="privacidade.html">Privacidade</a></footer>
+</main>
 <script src="config.js?v=20261122-3"></script>
-<script src="app.js?v=20261122-ioc-post1"></script>
+<script src="app.js?v=20261208-secure2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=hacktibaTurnstileReady" referrerpolicy="no-referrer" async defer></script>
 </body>
 </html>
