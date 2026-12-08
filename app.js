@@ -15,10 +15,9 @@
   const configured = officialOrigin && typeof config.apiBase === 'string' && config.apiBase.replace(/\/+$/, '') === API && /^[A-Za-z0-9_-]{8,100}$/.test(siteKey) && !siteKey.includes('CONFIGURAR');
   const limits = Object.freeze({ context: 64, cve: 64, malware: 90, ioc: 250, feed: 64 }); // limites atuais; revisar junto com Worker
   const ecosystems = new Set(['npm', 'PyPI', 'Packagist']);
-  const kinds = new Set(['auto', 'hash', 'ip', 'domain', 'url', 'artifact']);
   const modes = new Set(['feed', 'context', 'cve', 'malware', 'ioc']);
   const paths = new Set(['search', 'plugin', 'cve', 'malware', 'ioc', 'feed']);
-  const sources = new Set(['blog.sucuri.net', 'threatfox.abuse.ch', 'urlhaus.abuse.ch']);
+  const sources = new Set(['blog.sucuri.net']);
   const severities = new Set(['critical', 'high', 'medium', 'low', 'none', 'unknown']);
   const malId = /^MAL-\d{4}-\d+$/i;
   let session = '', widgetId = null, acquiring = false, authEpoch = 0, widgetTimer = null;
@@ -66,7 +65,7 @@
     const m = mode(), q = $('plugin').value.trim();
     if (!configured || !session || busy) return false;
     if (m === 'cve') return !!selected && !$('version').disabled && !!$('version').value;
-    if (m === 'ioc') return validInput(q, limits.ioc) && kinds.has($('iocKind').value);
+    if (m === 'ioc') return validInput(q, limits.ioc);
     if (m === 'malware') {
       const ver = $('malVersion').value.trim();
       return validInput(q, limits.malware) && (!ver || validInput(ver, 35)) && (malId.test(q) || ecosystems.has($('ecosystem').value));
@@ -78,9 +77,9 @@
     document.body.classList.toggle('feed-mode', m === 'feed');
     $('globalFeed').hidden = m !== 'feed';
     $('malwareExtra').hidden = !mal; $('iocExtra').hidden = !ioc;
-    $('stepTitle').textContent = m === 'context' ? 'Conhecer um plugin' : ioc ? 'Pesquisar indicador' : mal ? 'Pesquisar malware' : 'Pesquisar plugin e versão';
-    $('pluginLabel').textContent = ioc ? 'Hash, IP, domínio, URL ou artefato' : mal ? 'Nome exato do pacote ou identificador MAL' : 'Buscar plugin no catálogo';
-    $('plugin').placeholder = ioc ? 'Informe o indicador' : mal ? 'Nome do pacote ou identificador MAL' : 'Nome ou slug do plugin';
+    $('stepTitle').textContent = m === 'context' ? 'Conhecer um plugin' : ioc ? 'Pesquisar IOC WordPress' : mal ? 'Pesquisar malware' : 'Pesquisar plugin e versão';
+    $('pluginLabel').textContent = ioc ? 'Nome do artefato WordPress' : mal ? 'Nome exato do pacote ou identificador MAL' : 'Buscar plugin no catálogo';
+    $('plugin').placeholder = ioc ? 'Informe o nome do artefato' : mal ? 'Nome do pacote ou identificador MAL' : 'Nome ou slug do plugin';
     // Não truncar silenciosamente: validar antes de enviar, informando o limite.
     $('lookupStatus').hidden = !catalog;
     $('selection').hidden = !catalog || !selected;
@@ -88,14 +87,14 @@
     $('versionWrap').hidden = m !== 'cve' || !selected;
     $('clearQuery').hidden = !$('plugin').value;
     $('analyze').hidden = m === 'context' || m === 'feed';
-    $('analyze').textContent = busy ? 'Pesquisando...' : ioc ? 'Pesquisar IOC' : mal ? 'Pesquisar malware' : 'Pesquisar vulnerabilidades';
+    $('analyze').textContent = busy ? 'Pesquisando...' : ioc ? 'Pesquisar IOC WordPress' : mal ? 'Pesquisar malware' : 'Pesquisar vulnerabilidades';
     $('plugin').disabled = !session;
     $('refreshFeed').disabled = !session || feedBusy;
     $('analyze').disabled = !canAnalyze();
   }
   function reset() {
     invalidate(); selected = null;
-    $('plugin').value = ''; $('ecosystem').value = ''; $('malVersion').value = ''; $('iocKind').value = 'auto';
+    $('plugin').value = ''; $('ecosystem').value = ''; $('malVersion').value = '';
     $('version').replaceChildren(new Option('Selecione um plugin', '')); $('version').disabled = true;
     $('versionHelp').textContent = 'O histórico de versões pode ser incompleto.';
     $('suggestions').replaceChildren(); $('suggestions').hidden = true;
@@ -115,6 +114,7 @@
     if (!configured || !validSession(session) || !paths.has(path)) throw new Error('Consulta não autorizada.');
     const token = session, epoch = authEpoch, url = new URL('/api/' + path, API);
     const isIoc = path === 'ioc';
+    if (isIoc && (typeof params?.value !== 'string' || !validInput(params.value, limits.ioc))) throw new Error('Nome de artefato inválido.');
     if (!isIoc) for (const [key, value] of Object.entries(params || {})) url.searchParams.set(key, String(value));
     const ctrl = new AbortController(), abort = () => ctrl.abort();
     job.signal.addEventListener('abort', abort, { once: true });
@@ -124,7 +124,7 @@
       const res = await fetch(url, {
         method: isIoc ? 'POST' : 'GET', mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal,
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, ...(isIoc ? { 'Content-Type': 'application/json' } : {}) },
-        ...(isIoc ? { body: JSON.stringify({ value: params.value, kind: params.kind }) } : {})
+        ...(isIoc ? { body: JSON.stringify({ value: params.value, kind: 'artifact' }) } : {})
       });
       if (!current(job) || epoch !== authEpoch) throw new Error('Consulta cancelada.');
       if (res.status === 401) { access('Sessão expirada. Confirme o acesso novamente.'); throw new Error('Sessão expirada.'); }
@@ -298,13 +298,13 @@
       if (m === 'cve') renderCve(item,r,version); else if (m === 'malware') renderMalware(item,r); else renderIoc(item,r);
       frag.append(item);
     }
-    $('findings').replaceChildren(frag); $('resultTitle').textContent = m === 'cve' ? 'Consulta de vulnerabilidades' : m === 'malware' ? 'Consulta de malware' : 'Consulta de IOC';
+    $('findings').replaceChildren(frag); $('resultTitle').textContent = m === 'cve' ? 'Consulta de vulnerabilidades' : m === 'malware' ? 'Consulta de malware' : 'Consulta de IOC WordPress';
     $('results').hidden = false; $('results').scrollIntoView({block:'nearest'});
   }
   async function analyze() {
     if (!canAnalyze()) return;
     const m = mode(), version = $('version').value, q = $('plugin').value.trim();
-    const params = m === 'cve' ? {slug:selected.slug,name:selected.name,version} : m === 'malware' ? {name:q,ecosystem:malId.test(q) ? '' : $('ecosystem').value,version:$('malVersion').value.trim()} : {value:q,kind:$('iocKind').value};
+    const params = m === 'cve' ? {slug:selected.slug,name:selected.name,version} : m === 'malware' ? {name:q,ecosystem:malId.test(q) ? '' : $('ecosystem').value,version:$('malVersion').value.trim()} : {value:q};
     const job = begin(); busy = true; hideResults(); clearMessage(); update();
     try { const data = await request(m,params,job); if (current(job)) renderResults(data,m,version); }
     catch (e) { if (current(job)) message(e.message,'error'); }
@@ -329,7 +329,7 @@
   $('newSearch').addEventListener('click',() => { document.querySelector('input[name="mode"][value="feed"]').checked=true; reset(); void loadFeed(); window.scrollTo({top:0}); });
   $('refreshFeed').addEventListener('click',() => void loadFeed());
   $('analyze').addEventListener('click',() => void analyze());
-  for (const id of ['ecosystem','iocKind','version','malVersion']) $(id).addEventListener(id === 'malVersion' ? 'input' : 'change', () => { invalidate(); hideResults(); clearMessage(); update(); });
+  for (const id of ['ecosystem','version','malVersion']) $(id).addEventListener(id === 'malVersion' ? 'input' : 'change', () => { invalidate(); hideResults(); clearMessage(); update(); });
   reset();
   if (!officialOrigin) {
     $('accessStatus').textContent = 'Esta interface deve ser acessada pelo endereço oficial https://hacktiba.github.io/. Nenhuma consulta foi enviada.';
