@@ -13,11 +13,10 @@
   const officialOrigin = window.location.origin === SITE_ORIGIN;
   const siteKey = typeof config.turnstileSiteKey === 'string' ? config.turnstileSiteKey : '';
   const configured = officialOrigin && typeof config.apiBase === 'string' && config.apiBase.replace(/\/+$/, '') === API && /^[A-Za-z0-9_-]{8,100}$/.test(siteKey) && !siteKey.includes('CONFIGURAR');
-  const limits = Object.freeze({ context: 64, cve: 64, malware: 90, ioc: 250, feed: 64 }); // limites atuais; revisar junto com Worker
+  const limits = Object.freeze({ context: 64, cve: 64, malware: 90, feed: 64 }); // limites atuais; revisar junto com Worker
   const ecosystems = new Set(['npm', 'PyPI', 'Packagist']);
   const modes = new Set(['feed', 'context', 'cve', 'malware', 'ioc']);
-  const paths = new Set(['search', 'plugin', 'cve', 'malware', 'ioc', 'feed']);
-  const sources = new Set(['blog.sucuri.net']);
+  const paths = new Set(['search', 'plugin', 'cve', 'malware', 'feed']);
   const severities = new Set(['critical', 'high', 'medium', 'low', 'none', 'unknown']);
   const malId = /^MAL-\d{4}-\d+$/i;
   let session = '', widgetId = null, acquiring = false, authEpoch = 0, widgetTimer = null;
@@ -65,7 +64,6 @@
     const m = mode(), q = $('plugin').value.trim();
     if (!configured || !session || busy) return false;
     if (m === 'cve') return !!selected && !$('version').disabled && !!$('version').value;
-    if (m === 'ioc') return validInput(q, limits.ioc);
     if (m === 'malware') {
       const ver = $('malVersion').value.trim();
       return validInput(q, limits.malware) && (!ver || validInput(ver, 35)) && (malId.test(q) || ecosystems.has($('ecosystem').value));
@@ -77,18 +75,20 @@
     document.body.classList.toggle('feed-mode', m === 'feed');
     $('globalFeed').hidden = m !== 'feed';
     $('malwareExtra').hidden = !mal; $('iocExtra').hidden = !ioc;
-    $('stepTitle').textContent = m === 'context' ? 'Conhecer um plugin' : ioc ? 'Pesquisar IOC WordPress' : mal ? 'Pesquisar malware' : 'Pesquisar plugin e versão';
-    $('pluginLabel').textContent = ioc ? 'Nome do artefato WordPress' : mal ? 'Nome exato do pacote ou identificador MAL' : 'Buscar plugin no catálogo';
-    $('plugin').placeholder = ioc ? 'Informe o nome do artefato' : mal ? 'Nome do pacote ou identificador MAL' : 'Nome ou slug do plugin';
+    $('pluginLabel').hidden = ioc; $('searchInputWrap').hidden = ioc; $('searchActions').hidden = ioc;
+    $('reset').disabled = ioc;
+    $('stepTitle').textContent = m === 'context' ? 'Conhecer um plugin' : ioc ? 'IOC WordPress — em construção' : mal ? 'Pesquisar malware' : 'Pesquisar plugin e versão';
+    $('pluginLabel').textContent = mal ? 'Nome exato do pacote ou identificador MAL' : 'Buscar plugin no catálogo';
+    $('plugin').placeholder = mal ? 'Nome do pacote ou identificador MAL' : 'Nome ou slug do plugin';
     // Não truncar silenciosamente: validar antes de enviar, informando o limite.
     $('lookupStatus').hidden = !catalog;
     $('selection').hidden = !catalog || !selected;
     $('pluginOverview').hidden = m !== 'context' || !selected;
     $('versionWrap').hidden = m !== 'cve' || !selected;
-    $('clearQuery').hidden = !$('plugin').value;
-    $('analyze').hidden = m === 'context' || m === 'feed';
-    $('analyze').textContent = busy ? 'Pesquisando...' : ioc ? 'Pesquisar IOC WordPress' : mal ? 'Pesquisar malware' : 'Pesquisar vulnerabilidades';
-    $('plugin').disabled = !session;
+    $('clearQuery').hidden = ioc || !$('plugin').value;
+    $('analyze').hidden = ioc || m === 'context' || m === 'feed';
+    $('analyze').textContent = busy ? 'Pesquisando...' : mal ? 'Pesquisar malware' : 'Pesquisar vulnerabilidades';
+    $('plugin').disabled = ioc || !session;
     $('refreshFeed').disabled = !session || feedBusy;
     $('analyze').disabled = !canAnalyze();
   }
@@ -113,18 +113,15 @@
   async function request(path, params, job) {
     if (!configured || !validSession(session) || !paths.has(path)) throw new Error('Consulta não autorizada.');
     const token = session, epoch = authEpoch, url = new URL('/api/' + path, API);
-    const isIoc = path === 'ioc';
-    if (isIoc && (typeof params?.value !== 'string' || !validInput(params.value, limits.ioc))) throw new Error('Nome de artefato inválido.');
-    if (!isIoc) for (const [key, value] of Object.entries(params || {})) url.searchParams.set(key, String(value));
+    for (const [key, value] of Object.entries(params || {})) url.searchParams.set(key, String(value));
     const ctrl = new AbortController(), abort = () => ctrl.abort();
     job.signal.addEventListener('abort', abort, { once: true });
     if (job.signal.aborted) ctrl.abort();
     const timeout = setTimeout(abort, 27000);
     try {
       const res = await fetch(url, {
-        method: isIoc ? 'POST' : 'GET', mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal,
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, ...(isIoc ? { 'Content-Type': 'application/json' } : {}) },
-        ...(isIoc ? { body: JSON.stringify({ value: params.value, kind: 'artifact' }) } : {})
+        method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal,
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
       });
       if (!current(job) || epoch !== authEpoch) throw new Error('Consulta cancelada.');
       if (res.status === 401) { access('Sessão expirada. Confirme o acesso novamente.'); throw new Error('Sessão expirada.'); }
@@ -251,12 +248,6 @@
       $('lookupStatus').textContent = 'Plugin selecionado; detalhes indisponíveis.'; message(e.message);
     } finally { if (current(job)) update(); }
   }
-  function safeSource(raw) {
-    try {
-      const u = new URL(text(raw));
-      return u.protocol === 'https:' && !u.username && !u.password && !u.port && sources.has(u.hostname) ? u.href : '';
-    } catch (_) { return ''; }
-  }
   function head(item, id, tag, cls = 'tag') {
     const h = node('div', 'finding-head'); h.append(node('b', '', id)); if (present(tag)) h.append(node('span', cls, tag)); item.append(h);
   }
@@ -275,36 +266,23 @@
       const d = node('div','osv-detail'); d.append(node('b','','Versões / intervalos informados')); field(d,'Pacote',a.package); field(d,'Versões',list(a.versions)); field(d,'Intervalos',list(a.intervals)); item.append(d);
     }
   }
-  function renderIoc(item, c) {
-    head(item, c.value, c.type); field(item,'Plugin citado',c.plugin); field(item,'',c.description);
-    field(item,'Fonte',c.source || 'Não informada','help');
-    field(item,'Método',c.method === 'consulta-api' ? 'Consulta à API' : text(c.method) || 'Não informado','help'); field(item,'Observado em',c.observedAt,'help');
-    const href = safeSource(c.sourceUrl);
-    if (href) { const a = node('a','','Ver relatório da fonte'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer'; const p = node('p'); p.append(a); item.append(p); }
-  }
   function renderResults(data, m, version) {
     const rows = items(data), frag = document.createDocumentFragment();
-    if (!rows.every(r => typeof r[m === 'ioc' ? 'value' : 'id'] === 'string' && r[m === 'ioc' ? 'value' : 'id'].trim())) throw new Error('Registros de resultado inválidos.');
+    if (!rows.every(r => typeof r.id === 'string' && r.id.trim())) throw new Error('Registros de resultado inválidos.');
     if (present(data.notice)) frag.append(node('p','result-note',data.notice));
-    if (m === 'ioc' && Array.isArray(data.sources)) {
-      const states = new Map([['encontrado','registro encontrado'],['sem_registro','sem registro'],['indisponivel','indisponível'],['documental','referência documental']]);
-      const sourceRows = data.sources.filter(record);
-      const labels = sourceRows.map(s => `${text(s.name) || 'Fonte'}: ${states.get(s.status) || 'estado desconhecido'}`);
-      if (labels.length) frag.append(node('p','help','Fontes: ' + labels.join(' · ')));
-    }
     if (!rows.length) frag.append(node('div','status warn','Nenhum registro retornado pelo Gateway nesta consulta. Isso não comprova ausência de vulnerabilidades ou ameaças. Verifique a disponibilidade das fontes.'));
     for (const r of rows) {
       const item = node('article','item');
-      if (m === 'cve') renderCve(item,r,version); else if (m === 'malware') renderMalware(item,r); else renderIoc(item,r);
+      if (m === 'cve') renderCve(item,r,version); else if (m === 'malware') renderMalware(item,r);
       frag.append(item);
     }
-    $('findings').replaceChildren(frag); $('resultTitle').textContent = m === 'cve' ? 'Consulta de vulnerabilidades' : m === 'malware' ? 'Consulta de malware' : 'Consulta de IOC WordPress';
+    $('findings').replaceChildren(frag); $('resultTitle').textContent = m === 'cve' ? 'Consulta de vulnerabilidades' : 'Consulta de malware';
     $('results').hidden = false; $('results').scrollIntoView({block:'nearest'});
   }
   async function analyze() {
     if (!canAnalyze()) return;
     const m = mode(), version = $('version').value, q = $('plugin').value.trim();
-    const params = m === 'cve' ? {slug:selected.slug,name:selected.name,version} : m === 'malware' ? {name:q,ecosystem:malId.test(q) ? '' : $('ecosystem').value,version:$('malVersion').value.trim()} : {value:q};
+    const params = m === 'cve' ? {slug:selected.slug,name:selected.name,version} : {name:q,ecosystem:malId.test(q) ? '' : $('ecosystem').value,version:$('malVersion').value.trim()};
     const job = begin(); busy = true; hideResults(); clearMessage(); update();
     try { const data = await request(m,params,job); if (current(job)) renderResults(data,m,version); }
     catch (e) { if (current(job)) message(e.message,'error'); }
@@ -315,6 +293,7 @@
     $('suggestions').hidden = true; $('suggestions').replaceChildren(); $('contextDescription').replaceChildren();
     $('version').replaceChildren(new Option('Selecione um plugin','')); $('version').disabled = true;
     const m = mode(), q = $('plugin').value.trim(); update();
+    if (m === 'ioc') return;
     if (q && !validInput(q,limits[m])) { message(`Entrada inválida ou superior ao limite de ${limits[m]} caracteres. Nenhuma consulta foi enviada.`); return; }
     if (!['context','cve'].includes(m)) return;
     if (q.length < 2) { $('lookupStatus').textContent = 'Digite pelo menos 2 caracteres para pesquisar.'; return; }
