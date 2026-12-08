@@ -30,7 +30,7 @@
       <label class="mode"><input type="radio" name="mode" value="context"><span><b>Contexto</b></span></label>
       <label class="mode"><input type="radio" name="mode" value="cve"><span><b>Vulnerabilidades</b></span></label>
       <label class="mode"><input type="radio" name="mode" value="malware"><span><b>Malware</b></span></label>
-      <label class="mode"><input type="radio" name="mode" value="ioc"><span><b>IOC WordPress</b></span></label>
+      <label class="mode"><input type="radio" name="mode" value="ioc"><span><b>IOC WordPress (em construção)</b></span></label>
     </div>
     <section id="globalFeed" class="global-feed" aria-label="Atualizações recentes de plugins">
       <div class="global-feed-head"><strong>Atualizações de segurança de plugins</strong>
@@ -41,7 +41,7 @@
     </section>
     <h2 id="stepTitle">Conhecer um plugin</h2>
     <label class="label" id="pluginLabel" for="plugin">Buscar plugin no catálogo</label>
-    <div class="search-input">
+    <div class="search-input" id="searchInputWrap">
       <input id="plugin" type="text" autocomplete="off" placeholder="Nome ou slug do plugin" spellcheck="false" autocapitalize="off" aria-controls="suggestions" aria-describedby="lookupStatus" disabled>
       <button type="button" id="clearQuery" class="clear-query" aria-label="Apagar pesquisa" title="Apagar pesquisa" hidden>×</button>
     </div>
@@ -62,16 +62,16 @@
       <input id="malVersion" type="text" autocomplete="off" spellcheck="false" maxlength="35" placeholder="Versão conhecida do pacote">
     </div>
     <div id="iocExtra" hidden>
-      <p class="help">Pesquisa documental por nome de artefato associado a incidentes no ecossistema WordPress, com referências históricas da Sucuri. O nome é enviado ao Gateway para consulta. Não envie segredos ou dados pessoais. A ausência de registros não comprova que um artefato seja seguro.</p>
+      <p class="help">Módulo em construção. A pesquisa de indicadores de comprometimento do WordPress está temporariamente indisponível.</p>
     </div>
-    <div class="actions search-actions"><button type="button" id="analyze" class="primary" disabled>Pesquisar segurança</button><button type="button" id="reset" class="secondary">Limpar campos</button></div>
+    <div class="actions search-actions" id="searchActions"><button type="button" id="analyze" class="primary" disabled>Pesquisar segurança</button><button type="button" id="reset" class="secondary">Limpar campos</button></div>
   </section>
   <div id="message" class="status" role="status" aria-live="polite" hidden></div>
   <section id="results" class="panel" hidden><h2 id="resultTitle">Resultado</h2><div id="summary" class="grid" hidden></div><div id="findings"></div></section>
   <footer class="app-credit">Desenvolvido por <strong>Hacktiba Labs</strong> · Ferramenta independente, sem afiliação oficial com WordPress · Pesquisas documentais, não varredura do seu site · <a href="privacidade.html">Privacidade</a></footer>
 </main>
 <script src="config.js?v=20261122-3"></script>
-<script src="app.js?v=20261208-ioc-wordpress1"></script>
+<script src="app.js?v=20261208-ioc-construcao1"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=hacktibaTurnstileReady" referrerpolicy="no-referrer" async defer></script>
 </body>
 </html>
